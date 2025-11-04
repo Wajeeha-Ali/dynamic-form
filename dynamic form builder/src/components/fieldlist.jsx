@@ -14,6 +14,8 @@ export const FieldList = ({ addField, clearAll, exportForm, fields }) => {
                 "email",
                 "number",
                 "signature",
+                "file",
+                "radio"
               ].map((type) => (
                 <button
                   key={type}

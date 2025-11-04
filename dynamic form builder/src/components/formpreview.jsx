@@ -6,7 +6,7 @@ export const FormPreview = ({
   setSelectedFieldId,
   deleteField,
   signatureRefs,
-  setFormData, 
+  setFormData,
 }) => {
   return (
     <div className="bg-white rounded-xl shadow-md p-4">
@@ -35,6 +35,19 @@ export const FormPreview = ({
                     <label key={index} className="flex items-center gap-2">
                       <input type="checkbox" className="h-4 w-4" />
                       <span>{opt}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : field.type === "radio" ? (
+                <div className="flex flex-col gap-2 mt-2">
+                  {field.options.map((opt, idx) => (
+                    <label key={idx} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={field.id}
+                        value={opt.value || opt}
+                      />
+                      <span>{opt.label || opt}</span>
                     </label>
                   ))}
                 </div>

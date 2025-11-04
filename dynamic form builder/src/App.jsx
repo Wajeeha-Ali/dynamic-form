@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { string, z } from "zod";
-import { buildZodSchema } from "./utils/validations"
+import { buildZodSchema } from "./utils/validations";
 import { exportForm } from "./utils/export";
 import { fieldSchema } from "./utils/fieldschema";
-import {FieldList} from "./components/fieldlist";
+import { FieldList } from "./components/fieldlist";
 import { FormPreview } from "./components/formpreview";
 import { FormOnly } from "./components/formonly";
 
@@ -14,7 +14,14 @@ const App = () => {
   const [showFormOnly, setShowFormOnly] = useState(false);
   const [formData, setFormData] = useState({});
   const [formErrors, setFormErrors] = useState({});
-  const signatureRefs = useRef({}); 
+  // const [isStepperMode, setIsStepperMode] = useState(false);
+  // const [steps, setSteps] = useState([]);
+  // const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  // const [groups, setGroups] = useState([]);
+  // const [sections, setSections] = useState([]);
+  const [rangeError, setRangeError] = useState("");
+
+  const signatureRefs = useRef({});
 
   const selectedField = fields.find((f) => f.id === selectedFieldId) || null;
 
@@ -58,7 +65,7 @@ const App = () => {
       placeholder: "",
       required: false,
       options:
-        type === "checkbox" || type === "select"
+        type === "checkbox" || type === "select" || type === "radio"
           ? ["option 1", "option 2"]
           : [],
       conditional: {
@@ -86,7 +93,7 @@ const App = () => {
   const updateField = (id, key, value) => {
     setFields((prev) =>
       prev.map((f) => (f.id === id ? { ...f, [key]: value } : f))
-    ); 
+    );
   };
 
   const deleteField = (id) => {
@@ -94,47 +101,6 @@ const App = () => {
     setSelectedFieldId((cur) => (cur === id ? null : cur));
   };
 
-  
-
-  // const buildZodSchema = (fields) => {
-  //   const shape = {};
-
-  //   fields.forEach((field) => {
-  //     let rule;
-
-  //     if (field.type === "checkbox") {
-  //       rule = z.array(z.string());
-  //       if (field.required) {
-  //         rule = rule.min(1, `${field.label} is required`);
-  //       }
-  //     } else if (field.type === "email") {
-  //       rule = z
-  //         .string()
-  //         .nonempty(`${field.label} is required`)
-  //         .email("Enter a valid email");
-  //     } else if (field.type === "number") {
-  //       rule = z
-  //         .string()
-  //         .nonempty(`${field.label} is required`)
-  //         .regex(/^[0-9]+$/, "Numbers only");
-  //     } else {
-  //       rule = z.string();
-  //       if (field.required) {
-  //         rule = rule.min(1, `${field.label} is required`);
-  //       }
-  //     }
-
-  //     if (!field.required) {
-  //       rule = rule.optional();
-  //     }
-
-  //     shape[String(field.id)] = rule;
-  //   });
-
-  //   return z.object(shape);
-  // };
-
-  
   const handleSubmit = (e) => {
     e.preventDefault();
     if (fields.length === 0) {
@@ -161,14 +127,13 @@ const App = () => {
     }
   };
 
-  
-
   let placeholderInput = null;
   if (
     selectedField &&
     (selectedField.type === "text" ||
       selectedField.type === "email" ||
-      selectedField.type === "number")
+      selectedField.type === "number" ||
+      selectedField.type === "select")
   ) {
     placeholderInput = (
       <div>
@@ -208,17 +173,17 @@ const App = () => {
         {!showFormOnly ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full max-w-6xl">
             <FieldList
-            addField={addField}
-            clearAll={clearAll}
-            exportForm={exportForm}
-            fields={fields}
-          />
-           <FormPreview
-            fields={fields}
-            setSelectedFieldId={setSelectedFieldId}
-            deleteField={deleteField}
-            signatureRefs={signatureRefs}
-            setFormData={setFormData}
+              addField={addField}
+              clearAll={clearAll}
+              exportForm={exportForm}
+              fields={fields}
+            />
+            <FormPreview
+              fields={fields}
+              setSelectedFieldId={setSelectedFieldId}
+              deleteField={deleteField}
+              signatureRefs={signatureRefs}
+              setFormData={setFormData}
             />
             <div className="bg-white rounded-xl shadow-md p-4">
               <h3 className="text-lg font-semibold mb-4 text-gray-700">
@@ -258,62 +223,6 @@ const App = () => {
                     />
                     Required
                   </label>
-
-                  {/* <div className="mt-4 border-t pt-4">
-                    <h4 className="font-semibold text-gray-700 mb-2">
-                      Conditional Logic
-                    </h4>
-                    <label className="block text-sm text-gray-600 mb-1">
-                      Show this field when:
-                    </label>
-                    <select
-                      className="border rounded p-2 w-full mb-2"
-                      value={selectedField.conditional?.showWhen?.fieldId || ""}
-                      onChange={(e) => {
-                        const fieldId = e.target.value
-                          ? Number(e.target.value)
-                          : null;
-                        updateField(selectedField.id, "conditional", {
-                          showWhen: { fieldId, value: "" },
-                        });
-                      }}
-                    >
-                      <option value="">-- Select Field --</option>
-
-                      {fields
-                        .filter((f) => {
-                          if (f.id === selectedField.id) return false;
-                          if (
-                            f.conditional?.showWhen?.fieldId ===
-                            selectedField.id
-                          )
-                            return false;
-                          return true;
-                        })
-                        .map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.label}
-                          </option>
-                        ))}
-                    </select>
-                    {selectedField.conditional?.showWhen?.fieldId && (
-                      <input
-                        type="text"
-                        className="border rounded p-2 w-full"
-                        placeholder="Enter value to trigger visibility"
-                        value={selectedField.conditional?.showWhen?.value || ""}
-                        onChange={(e) => {
-                          const newVal = e.target.value;
-                          updateField(selectedField.id, "conditional", {
-                            showWhen: {
-                              ...selectedField.conditional.showWhen,
-                              value: newVal,
-                            },
-                          });
-                        }}
-                      />
-                    )}
-                  </div> */}
 
                   <div className="mt-4 border-t pt-4">
                     <h4 className="font-semibold text-gray-700 mb-2">
@@ -396,147 +305,9 @@ const App = () => {
                       />
                     )}
                   </div>
- 
+
                   {/* Validation Settings */}
                   <div className="mt-4 border-t pt-4">
-                    <h4 className="font-semibold text-gray-700 mb-2">
-                      Validation
-                    </h4>
-
-                    {/* For non-checkbox fields */}
-                    {/* {selectedField.type !== "checkbox" && (
-                      <>
-                        <label className="block text-sm text-gray-600 mb-1">
-                          Rule Type
-                        </label>
-
-                        <select
-                          className="border rounded p-2 w-full mb-2"
-                          value={selectedField.validation?.type || ""}
-                          onChange={(e) =>
-                            updateField(selectedField.id, "validation", {
-                              ...selectedField.validation,
-                              type: e.target.value,
-                            })
-                          }
-                        >
-                          <option value="">-- Select Validation --</option>
-                          <option value="min">Min</option>
-                          <option value="max">Max</option>
-                          <option value="greater than">Greater Than</option>
-                          <option value="less than">Less Than</option>
-                          <option value="equals to">Equals To</option>
-                          <option value="includes">Includes</option>
-                          <option value="match">Matches (Regex)</option>
-                        </select>
-
-                        {selectedField.validation?.type && (
-                          <>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              Value
-                            </label>
-                            <input
-                              type="text"
-                              className="border rounded p-2 w-full"
-                              placeholder="Enter rule value"
-                              value={selectedField.validation?.value || ""}
-                              onChange={(e) =>
-                                updateField(selectedField.id, "validation", {
-                                  ...selectedField.validation,
-                                  value: e.target.value,
-                                })
-                              }
-                            />
-                          </>
-                        )}
-                      </>
-                    )} */}
-                    {/* {selectedField.type !== "checkbox" && (
-                      <>
-                        <label className="block text-sm text-gray-600 mb-1">
-                          Validation Mode
-                        </label>
-                        <select
-                          className="border rounded p-2 w-full mb-3"
-                          value={selectedField.validation?.logic || "single"}
-                          onChange={(e) => {
-                            const logic = e.target.value;
-                            if (logic === "single") {
-                              updateField(selectedField.id, "validation", {
-                                type: "",
-                                value: "",
-                                logic: undefined,
-                              });
-                            } else {
-                              updateField(selectedField.id, "validation", {
-                                logic,
-                                rules: [
-                                  { type: "", value: "" },
-                                  { type: "", value: "" },
-                                ],
-                              });
-                            }
-                          }}
-                        >
-                          <option value="single">Single Rule</option>
-                          <option value="AND">
-                            AND (Both conditions true)
-                          </option>
-                          <option value="OR">OR (Any condition true)</option>
-                        </select>
-
-                        {!selectedField.validation?.logic && (
-                          <>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              Rule Type
-                            </label>
-                            <select
-                              className="border rounded p-2 w-full mb-2"
-                              value={selectedField.validation?.type || ""}
-                              onChange={(e) =>
-                                updateField(selectedField.id, "validation", {
-                                  ...selectedField.validation,
-                                  type: e.target.value,
-                                })
-                              }
-                            >
-                              <option value="">-- Select Validation --</option>
-                              <option value="min">Min</option>
-                              <option value="max">Max</option>
-                              <option value="greater than">Greater Than</option>
-                              <option value="less than">Less Than</option>
-                              <option value="equals to">Equals To</option>
-                              <option value="includes">Includes</option>
-                              <option value="match">Matches (Regex)</option>
-                            </select>
-
-                            {selectedField.validation?.type && (
-                              <>
-                                <label className="block text-sm text-gray-600 mb-1">
-                                  Value
-                                </label>
-                                <input
-                                  type="text"
-                                  className="border rounded p-2 w-full"
-                                  placeholder="Enter rule value"
-                                  value={selectedField.validation?.value || ""}
-                                  onChange={(e) =>
-                                    updateField(
-                                      selectedField.id,
-                                      "validation",
-                                      {
-                                        ...selectedField.validation,
-                                        value: e.target.value,
-                                      }
-                                    )
-                                  }
-                                />
-                              </>
-                            )}
-                          </>
-                        )}
-                      </>
-                    )} */}
                     <h4 className="font-semibold text-gray-700 mb-2">
                       Validation
                     </h4>
@@ -732,9 +503,92 @@ const App = () => {
                                       }}
                                     />
                                   </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const updatedRules =
+                                        selectedField.validation.rules.filter(
+                                          (_, i) => i !== idx
+                                        );
+                                      updateField(
+                                        selectedField.id,
+                                        "validation",
+                                        {
+                                          ...selectedField.validation,
+                                          rules: updatedRules,
+                                        }
+                                      );
+                                    }}
+                                    className="text-red-500 text-sm hover:underline self-end"
+                                  >
+                                    Remove
+                                  </button>
                                 </div>
                               )
                             )}
+                            {(() => {
+                              const minRule =
+                                selectedField.validation?.rules?.find(
+                                  (r) => r.type === "min"
+                                );
+                              const maxRule =
+                                selectedField.validation?.rules?.find(
+                                  (r) => r.type === "max"
+                                );
+
+                              if (minRule && maxRule) {
+                                const minVal = Number(minRule.value);
+                                const maxVal = Number(maxRule.value);
+
+                                if (
+                                  !isNaN(minVal) &&
+                                  !isNaN(maxVal) &&
+                                  minRule.value !== "" &&
+                                  maxRule.value !== "" &&
+                                  minVal >= maxVal
+                                ) {
+                                  return (
+                                    <p className="text-red-500 text-xs mt-2">
+                                      Invalid range: Min ({minVal}) must be less
+                                      than Max ({maxVal})
+                                    </p>
+                                  );
+                                }
+                              }
+                              return null;
+                            })()}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newRule = { type: "", value: "" };
+                                updateField(selectedField.id, "validation", {
+                                  ...selectedField.validation,
+                                  rules: [
+                                    ...selectedField.validation.rules,
+                                    newRule,
+                                  ],
+                                });
+                              }}
+                              className="mt-2 text-blue-600 hover:underline text-sm"
+                            >
+                              + Add Another Condition
+                            </button>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              Custom Error Message
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="Enter custom error message"
+                              value={selectedField.validation?.message || ""}
+                              onChange={(e) =>
+                                updateField(selectedField.id, "validation", {
+                                  ...selectedField.validation,
+                                  message: e.target.value,
+                                })
+                              }
+                              className="border rounded p-2 w-full"
+                            />
                           </div>
                         )}
                       </>
@@ -781,7 +635,7 @@ const App = () => {
                   </div>
 
                   {(selectedField.type === "select" ||
-                    selectedField.type === "checkbox") && (
+                    selectedField.type === "checkbox" || selectedField.type === "radio") && (
                     <div>
                       <label className="block text-sm text-gray-600 mb-1">
                         Options
@@ -837,14 +691,14 @@ const App = () => {
             </div>
           </div>
         ) : (
-           <FormOnly
-          fields={fields}
-          formData={formData}
-          setFormData={setFormData}
-          formErrors={formErrors}
-          signatureRefs={signatureRefs}
-          handleSubmit={handleSubmit}
-        />
+          <FormOnly
+            fields={fields}
+            formData={formData}
+            setFormData={setFormData}
+            formErrors={formErrors}
+            signatureRefs={signatureRefs}
+            handleSubmit={handleSubmit}
+          />
         )}
       </div>
     </>
