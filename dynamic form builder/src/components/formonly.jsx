@@ -12,6 +12,7 @@ export const FormOnly = ({
   return (
     <div className="w-full max-w-2xl p-6 shadow-md rounded-md bg-white">
       <h2 className="text-xl font-bold mb-4">Your Form</h2>
+      
       <form className="space-y-4" onSubmit={handleSubmit}>
         {fields.map((field) => {
           // Conditional Logic Handling

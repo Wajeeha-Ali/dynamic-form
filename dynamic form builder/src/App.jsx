@@ -14,12 +14,15 @@ const App = () => {
   const [showFormOnly, setShowFormOnly] = useState(false);
   const [formData, setFormData] = useState({});
   const [formErrors, setFormErrors] = useState({});
+  // const [searchQuery, setSearchQuery] = useState("");
+  // const [suggestions, setSuggestions] = useState([]);
+
   // const [isStepperMode, setIsStepperMode] = useState(false);
   // const [steps, setSteps] = useState([]);
   // const [currentStepIndex, setCurrentStepIndex] = useState(0);
   // const [groups, setGroups] = useState([]);
   // const [sections, setSections] = useState([]);
-  const [rangeError, setRangeError] = useState("");
+  // const [rangeError, setRangeError] = useState("");
 
   const signatureRefs = useRef({});
 
@@ -57,7 +60,7 @@ const App = () => {
     localStorage.removeItem("formFields");
   };
 
-  const addField = (type) => {
+  const addField = (type, label) => {
     const newField = {
       id: Date.now(),
       type,
@@ -77,6 +80,10 @@ const App = () => {
       },
       validation: { type: "", value: "" },
     };
+    //    if (type === "address") {
+    //   newField.placeholder = "Enter your address";
+    //   newField.options = [];
+    // }
     try {
       fieldSchema.parse(newField);
       setFields((prev) => [...prev, newField]);
@@ -126,6 +133,30 @@ const App = () => {
       }
     }
   };
+  // const handleSearchChange = (e) => {
+  //   const value = e.target.value;
+  //   setSearchQuery(value);
+
+  //   if (value.trim() === "") {
+  //     setSuggestions([]);
+  //     return;
+  //   }
+
+  //   // Filter by label or type
+  //   const filtered = fields.filter(
+  //     (f) =>
+  //       f.label.toLowerCase().includes(value.toLowerCase()) ||
+  //       f.type.toLowerCase().includes(value.toLowerCase())
+  //   );
+
+  //   setSuggestions(filtered);
+  // };
+  // const handleSelectSuggestion = (field) => {
+  //   setSearchQuery(field.label || "");
+  //   setSuggestions([]);
+  //   setSelectedFieldId(field.id); // highlight the clicked field
+  //   // optional: scroll the preview to the field (see note below)
+  // };
 
   let placeholderInput = null;
   if (
@@ -133,9 +164,11 @@ const App = () => {
     (selectedField.type === "text" ||
       selectedField.type === "email" ||
       selectedField.type === "number" ||
-      selectedField.type === "select")
+      selectedField.type === "select" ||
+      selectedField.type === "password" ||
+      selectedField.type === "money")
   ) {
-    placeholderInput = (
+    placeholderInput = ( 
       <div>
         <label className="block text-sm text-gray-600 mb-1">Placeholder</label>
         <input
@@ -180,6 +213,7 @@ const App = () => {
             />
             <FormPreview
               fields={fields}
+              formData={formData}
               setSelectedFieldId={setSelectedFieldId}
               deleteField={deleteField}
               signatureRefs={signatureRefs}
@@ -635,7 +669,8 @@ const App = () => {
                   </div>
 
                   {(selectedField.type === "select" ||
-                    selectedField.type === "checkbox" || selectedField.type === "radio") && (
+                    selectedField.type === "checkbox" ||
+                    selectedField.type === "radio") && (
                     <div>
                       <label className="block text-sm text-gray-600 mb-1">
                         Options
